@@ -1,15 +1,12 @@
 import evidently
-from evidently import ColumnMapping
-from evidently.report import Report
-from evidently.metric_preset import DataDriftPreset, TargetDriftPreset, DataQualityPreset, RegressionPreset
-from evidently.metrics import ColumnSummaryMetric, ColumnQuantileMetric, ColumnDriftMetric
-from evidently.test_suite import TestSuite
-from evidently.test_preset import DataStabilityTestPreset, NoTargetPerformanceTestPreset, RegressionTestPreset, DataDriftTestPreset
-from evidently.tests import TestNumberOfDriftedColumns
-from evidently.ui.workspace import Workspace
-from evidently.ui.workspace import WorkspaceBase, RemoteWorkspace
-from evidently.ui.dashboards import DashboardPanelCounter, DashboardPanelPlot, ReportFilter, PanelValue, PlotType, CounterAgg, TestSuitePanelType, DashboardPanelTestSuite
-from evidently.renderers.html_widgets import WidgetSize
+from evidently.core.datasets import ColumnMapping
+from evidently import Report
+from evidently.presets import DataDriftPreset, RegressionPreset, DataSummaryPreset
+from evidently.ui.workspace import Workspace, WorkspaceBase
+
+# Dashboard components are not available in evidently 0.7.17
+# from evidently.ui.dashboards import DashboardPanelCounter, DashboardPanelPlot, ReportFilter, PanelValue, PlotType, CounterAgg, TestSuitePanelType, DashboardPanelTestSuite
+# from evidently.ui.renderer import WidgetSize
 
 from abc import ABC, abstractmethod
 import pandas as pd
@@ -30,14 +27,16 @@ class DataDriftReport(GenerateReport):
 
 class TargetDriftReport(GenerateReport):
     def create_report(self, workspace, project, reference, current, column_mapping):
-        target_drift_report = Report(metrics=[TargetDriftPreset()], tags=["targetdrift_rep"])
-        target_drift_report.run(reference_data=reference, current_data=current, column_mapping = column_mapping)
+        # Using DataDriftPreset for target drift analysis
+        target_drift_report = Report(metrics=[DataDriftPreset()], tags=["targetdrift_rep"])
+        target_drift_report.run(reference_data=reference, current_data=current, column_mapping=column_mapping)
         workspace.add_report(project_id=project.id, report=target_drift_report)
         return target_drift_report
 
 class DataQualityReport(GenerateReport):
     def create_report(self, workspace, project, reference, current, column_mapping):
-        data_quality_report = Report(metrics=[DataQualityPreset()], tags=["quality_rep"])
+        # Using DataSummaryPreset for data quality analysis
+        data_quality_report = Report(metrics=[DataSummaryPreset()], tags=["quality_rep"])
         data_quality_report.run(reference_data=reference, current_data=current)
         workspace.add_report(project_id=project.id, report=data_quality_report)
         return data_quality_report
@@ -55,10 +54,11 @@ class ClassificationReport(GenerateReport):
 
 class DataDriftTestReport(GenerateReport):
     def create_report(self, workspace, project, reference, current, column_mapping):
-        data_drift_test_suite = TestSuite(tests=[DataDriftTestPreset(), TestNumberOfDriftedColumns()])
-        data_drift_test_suite.run(reference_data=reference, current_data=current)
-        workspace.add_test_suite(project_id=project.id, test_suite= data_drift_test_suite)
-        return data_drift_test_suite
+        # Using DataDriftPreset as a test report alternative in evidently 0.7.17
+        data_drift_test_report = Report(metrics=[DataDriftPreset()], tags=["drift_test"])
+        data_drift_test_report.run(reference_data=reference, current_data=current)
+        workspace.add_report(project_id=project.id, report=data_drift_test_report)
+        return data_drift_test_report
  
 
 
@@ -98,81 +98,12 @@ class Monitoring:
         return report
 
     def add_dashboard_panel(self, project: evidently.ui.base.Project, panel_type: str, **kwargs):
-        match panel_type:
-            case "Counter":
-                project.dashboard.add_panel(
-                    DashboardPanelCounter(
-                        title=kwargs["title"],
-                        filter=ReportFilter(metadata_values={}, tag_values=kwargs["tags"]),
-                        value=PanelValue(
-                            metric_id=kwargs["metric_id"],
-                            field_path=kwargs["field_path"],
-                            legend=kwargs["legend"],
-                        ),
-                        text=kwargs["text"],
-                        agg=kwargs["agg"],
-                        size=kwargs["size"],
-                    )
-                )
-
-            case "Plot":
-                project.dashboard.add_panel(
-                    DashboardPanelPlot(
-                        title=kwargs["title"],
-                        filter=ReportFilter(metadata_values={}, tag_values=[]),
-                        values=[
-                            PanelValue(
-                                metric_id=kwargs["metric_id"],
-                                metric_args=kwargs["metric_args"],
-                                field_path=kwargs["field_path"],
-                                legend=kwargs["legend"]
-                            ),
-                        ],
-                        plot_type=kwargs["plot_type"],
-                        size=kwargs["size"]
-                    )
-                )
-                
-            case "MultiPlot":
-                project.dashboard.add_panel(
-                    DashboardPanelPlot(
-                        title=kwargs["title"],
-                        filter=ReportFilter(metadata_values={}, tag_values=[]),
-                        values=[
-                            PanelValue(
-                                metric_id=kwargs["metric_id"],
-                                metric_args=kwargs["metric_args"],
-                                field_path=kwargs["field_path"],
-                                legend=kwargs["legend"]
-                            ),
-                            PanelValue(
-                                metric_id=kwargs["metric_id_2"],
-                                metric_args=kwargs["metric_args_2"],
-                                field_path=kwargs["field_path_2"],
-                                legend=kwargs["legend_2"]
-                            ),
-                        ],
-                        plot_type=kwargs["plot_type"],
-                        size=kwargs["size"]
-                    )
-                )
-
-            case "TestSuite":
-                project.dashboard.add_panel(
-                    DashboardPanelTestSuite(
-                        title="All tests: detailed",
-                        filter=ReportFilter(metadata_values={}, tag_values=[], include_test_suites=True),
-                        size=WidgetSize.FULL,
-                        panel_type=TestSuitePanelType.DETAILED,
-                        time_agg="1H",
-                    )
-                )
-
-            case _:
-                print("Specified panel type not defined!")
-                
-        project.save()
-        print(f"Panel {panel_type} created!!")
+        """
+        Dashboard panel functionality is not available in evidently 0.7.17.
+        This method is kept for backwards compatibility but will not create panels.
+        """
+        print(f"Note: Dashboard panel '{panel_type}' creation is not supported in evidently 0.7.17")
+        print("Reports are available in the workspace UI.")
 
     def delete_dashboard(self, project: evidently.ui.base.Project):
         project.dashboard.panels = []

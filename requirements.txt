@@ -10,7 +10,10 @@ bentoml
 evidently
 scikit-learn
 seaborn
+sniffio
 matplotlib
 psycopg
 psycopg_pool
 deepchecks
+# brew install libpq 
+#set the environment variables so that psycopg can find the libpq library
